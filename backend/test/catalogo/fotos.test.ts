@@ -42,6 +42,10 @@ test('procesar foto: WebP sin EXIF ni GPS, orientada y en dos tamaños', async (
   // Una foto pequeña no se agranda.
   const chica = await procesarFoto(archivo(await png(300), 'image/png'));
   assert.deepEqual([chica.ancho, chica.alto], [300, 300]);
+  // Celulares que guardan datos después de la imagen (foto en movimiento): se acepta y la cola no llega al WebP.
+  const conCola = Buffer.concat([await fotoDeCamara(800, 600), Buffer.from('MotionPhoto_Data'.repeat(400))]);
+  const movimiento = await procesarFoto(archivo(conCola, 'image/jpeg'));
+  assert.ok(!movimiento.grande.includes(Buffer.from('MotionPhoto_Data')));
   const webp = await sharp(await png()).webp().toBuffer();
   assert.equal((await procesarFoto(archivo(webp, 'image/webp'))).ancho, 600);
 });
