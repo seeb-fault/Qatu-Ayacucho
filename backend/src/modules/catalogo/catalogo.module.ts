@@ -5,9 +5,12 @@ import { CacheMemoria, segundosDeCache } from '../../shared/infraestructura/cach
 import { UsuariosModule, IdentidadUsuarios } from '../usuarios';
 import { ProveedoresModule, ConsultaProveedores } from '../proveedores';
 import { Catalogo } from './aplicacion/catalogo';
-import { ProveedoresCatalogoEnCache, RepositorioCatalogoEnCache } from './infraestructura/cache';
+import { ArchivosExternos } from '../../shared/infraestructura/archivos-externos';
+import { FotosConInvalidacion, ProveedoresCatalogoEnCache, RepositorioCatalogoEnCache } from './infraestructura/cache';
+import { PostgresFotos } from './infraestructura/fotos';
+import { procesarFoto } from './infraestructura/imagenes';
 import { PostgresCatalogo } from './infraestructura/postgres';
-import { CatalogoController, ModeracionController } from './presentacion/catalogo.controller';
+import { CatalogoController, DuenoFotosGuard, FotosController, ModeracionController } from './presentacion/catalogo.controller';
 /** Fachada de Catálogo para otros módulos. `consultar` lee la base (Reservas valida al solicitar); `buscar` es la búsqueda pública, con caché. */
 export class ConsultaCatalogo {
  constructor(private readonly catalogo:Catalogo,private readonly publico:Catalogo=catalogo) {}
@@ -19,14 +22,16 @@ export class ConsultaCatalogo {
  buscar(consulta:Record<string,string>) { return this.publico.listar(consulta); }
 }
 /** Catálogo que usan las rutas HTTP: búsqueda pública y proveedores habilitados en caché (QATU_CACHE_SEGUNDOS). */
-function catalogoConCache(pool:Pool,identidad:IdentidadUsuarios,proveedores:ConsultaProveedores) {
+function catalogoConCache(pool:Pool,identidad:IdentidadUsuarios,proveedores:ConsultaProveedores,archivos:ArchivosExternos) {
  const ttl=segundosDeCache()*1000, habilitados=new CacheMemoria<Awaited<ReturnType<ConsultaProveedores['habilitados']>>>(ttl,1);
  const repo=new RepositorioCatalogoEnCache(new PostgresCatalogo(pool),new CacheMemoria(ttl,500),()=>habilitados.invalidar());
- return new Catalogo(repo,identidad,new ProveedoresCatalogoEnCache(proveedores,habilitados));
+ const fotos=new FotosConInvalidacion(new PostgresFotos(pool,archivos),()=>repo.invalidar());
+ return new Catalogo(repo,identidad,new ProveedoresCatalogoEnCache(proveedores,habilitados),{repo:fotos,procesar:procesarFoto});
 }
-@Module({imports:[UsuariosModule,ProveedoresModule],controllers:[CatalogoController,ModeracionController],providers:[
+@Module({imports:[UsuariosModule,ProveedoresModule],controllers:[FotosController,CatalogoController,ModeracionController],providers:[
  {provide:Pool,useFactory:()=>crearPool(5)},
- {provide:Catalogo,inject:[Pool,IdentidadUsuarios,ConsultaProveedores],useFactory:catalogoConCache},
+ {provide:Catalogo,inject:[Pool,IdentidadUsuarios,ConsultaProveedores,ArchivosExternos],useFactory:catalogoConCache},
+ DuenoFotosGuard,
  // Reservas valida ofertas y unidades al solicitar: siempre lee la base, sin caché.
  {provide:ConsultaCatalogo,inject:[Pool,IdentidadUsuarios,ConsultaProveedores,Catalogo],useFactory:(pool:Pool,identidad:IdentidadUsuarios,proveedores:ConsultaProveedores,publico:Catalogo)=>new ConsultaCatalogo(new Catalogo(new PostgresCatalogo(pool),identidad,proveedores),publico)},
 ],exports:[ConsultaCatalogo]})

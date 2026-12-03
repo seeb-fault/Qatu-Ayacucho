@@ -1,8 +1,9 @@
 import { createHash, createHmac } from 'node:crypto';
 
 /**
- * Almacén de objetos para archivos cifrados (013). Qatu cifra antes de guardar: el almacén solo ve bytes cifrados,
- * y el IV y la etiqueta de autenticación quedan en PostgreSQL.
+ * Almacén de objetos (013). Documentos y evidencias se cifran antes de guardar: el almacén solo ve bytes cifrados,
+ * y el IV y la etiqueta de autenticación quedan en PostgreSQL. Las fotos de las ofertas (013.2) son públicas y se
+ * guardan ya procesadas (WebP sin metadatos), sin cifrar.
  */
 export interface AlmacenObjetos {
   readonly nombre: 'r2' | 'memoria';
@@ -16,7 +17,7 @@ export interface AlmacenObjetos {
 export class ErrorAlmacen extends Error {}
 
 const CLAVE = /^[a-z0-9-]+\/[a-z0-9-]+\/[0-9a-f-]{36}$/;
-export const claveObjeto = (modulo: 'proveedores' | 'resenas', tipo: 'documentos' | 'evidencias', id: string) => {
+export const claveObjeto = (modulo: 'proveedores' | 'resenas' | 'catalogo', tipo: 'documentos' | 'evidencias' | 'fotos' | 'miniaturas', id: string) => {
   const clave = `${modulo}/${tipo}/${id}`;
   if (!CLAVE.test(clave)) throw new ErrorAlmacen('Clave de objeto inválida.');
   return clave;

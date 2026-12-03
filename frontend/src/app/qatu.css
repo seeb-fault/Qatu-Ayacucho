@@ -924,3 +924,9 @@ input::placeholder, textarea::placeholder, .search-main input::placeholder { col
 @media (min-width: 1101px) { .footer-main { grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr; gap: 32px; } }
 .footer-main > div > a.footer-libro { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 8px 12px; border: 1px solid rgb(255 255 255 / .35); border-radius: 10px; color: #fff; font-weight: 600; }
 .footer-main > div > a.footer-libro:hover { border-color: #fff; }
+
+/* 013.2: fotos reales del proveedor. Las ilustraciones se ven completas (contain); las fotos llenan el marco. */
+.card-image > img.es-foto { object-fit: cover; }
+.gallery--fotos .gallery-main { background: var(--q-soft, #f0f2e7); }
+.gallery--fotos .gallery-main img { object-fit: contain; }
+.gallery--fotos .gallery-thumbs img { object-fit: cover; transform: none; }

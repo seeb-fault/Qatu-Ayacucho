@@ -1633,6 +1633,477 @@
         ]
       }
     },
+    "/api/v1/publicaciones/{id}/fotos": {
+      "get": {
+        "description": "Solo el dueño, también si la oferta está inactiva.\n\n**Acceso:** cuenta activa (cookie `qatu_sesion`).",
+        "operationId": "Fotos_listar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Identificador (UUID)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotosPropias"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión activa (cookie qatu_sesion ausente, vencida o revocada)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La oferta no existe o no es tuya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "summary": "Ver las fotos de mi oferta",
+        "tags": [
+          "Catálogo"
+        ]
+      },
+      "post": {
+        "description": "Hasta 5 por oferta, de hasta 5 MiB cada una. Se valida el formato real, se aplica la orientación de la cámara y se recodifican a WebP sin metadatos (se descartan EXIF y GPS), en 1280 px y 480 px. Se agregan al final; la primera foto es la portada.\n\n**Acceso:** cuenta activa (cookie `qatu_sesion`).\n\n**Escritura:** exige `Origin` igual a `APP_ORIGIN` y `multipart/form-data`.",
+        "operationId": "Fotos_subir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Identificador (UUID)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "fotos"
+                ],
+                "properties": {
+                  "fotos": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "description": "JPEG, PNG o WebP de hasta 5 MiB, reconocidos por su contenido; hasta 5 por oferta"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotosPropias"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Formato no admitido, archivo dañado o de más de 40 megapíxeles (FOTO_INVALIDA); o Entrada inválida o campos desconocidos (ENTRADA_INVALIDA)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión activa (cookie qatu_sesion ausente, vencida o revocada)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tu verificación no está aprobada; o Origin distinto de APP_ORIGIN o Content-Type no permitido (ORIGEN_INVALIDO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La oferta no existe o no es tuya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Se superaría el máximo de 5 fotos (CUPO_FOTOS) o la oferta fue retirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Una foto supera 5 MiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "summary": "Subir fotos a mi oferta",
+        "tags": [
+          "Catálogo"
+        ]
+      }
+    },
+    "/api/v1/publicaciones/{id}/fotos/orden": {
+      "put": {
+        "description": "La primera queda como portada en la búsqueda y en el detalle.\n\n**Acceso:** cuenta activa (cookie `qatu_sesion`).\n\n**Escritura:** exige `Origin` igual a `APP_ORIGIN` y `Content-Type: application/json`.",
+        "operationId": "Fotos_ordenar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Identificador (UUID)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "description": "Todas las fotos actuales de la oferta, en el nuevo orden; la primera es la portada"
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operación exitosa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotosPropias"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida o campos desconocidos (ENTRADA_INVALIDA)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión activa (cookie qatu_sesion ausente, vencida o revocada)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tu verificación no está aprobada; o Origin distinto de APP_ORIGIN o Content-Type no permitido (ORIGEN_INVALIDO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La oferta no existe o no es tuya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Las fotos cambiaron (FOTOS_DESACTUALIZADAS) o la oferta fue retirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "summary": "Ordenar las fotos de mi oferta",
+        "tags": [
+          "Catálogo"
+        ]
+      }
+    },
+    "/api/v1/publicaciones/{id}/fotos/{fotoId}": {
+      "delete": {
+        "description": "Se borra del almacén; las demás suben un lugar.\n\n**Acceso:** cuenta activa (cookie `qatu_sesion`).\n\n**Escritura:** exige `Origin` igual a `APP_ORIGIN` y `Content-Type: application/json`, con el cuerpo vacío `{}`.",
+        "operationId": "Fotos_quitar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Identificador (UUID)"
+          },
+          {
+            "name": "fotoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Identificador (UUID)"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false,
+                "description": "Cuerpo vacío: envía {}"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Hecho, sin contenido"
+          },
+          "400": {
+            "description": "Entrada inválida o campos desconocidos (ENTRADA_INVALIDA)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión activa (cookie qatu_sesion ausente, vencida o revocada)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tu verificación no está aprobada; o Origin distinto de APP_ORIGIN o Content-Type no permitido (ORIGEN_INVALIDO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La foto o la oferta no existe, o no es tuya",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La oferta fue retirada por moderación (OFERTA_RETIRADA)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "summary": "Quitar una foto de mi oferta",
+        "tags": [
+          "Catálogo"
+        ]
+      }
+    },
+    "/api/v1/publicaciones/{id}/fotos/{fotoId}/{archivo}": {
+      "get": {
+        "description": "`grande.webp` (hasta 1280 px) o `miniatura.webp` (hasta 480 px). De una oferta visible es pública y cacheable por un día; de una inactiva o retirada, solo la ven su dueño y los administradores, sin caché compartida.\n\n**Acceso:** público; si hay sesión, se asocia a la cuenta.",
+        "operationId": "Fotos_archivo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Identificador (UUID)"
+          },
+          {
+            "name": "fotoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Identificador (UUID)"
+          },
+          {
+            "name": "archivo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Identificador (UUID)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archivo descargable",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe o no es visible para quien consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "summary": "Ver una foto de una publicación",
+        "tags": [
+          "Catálogo"
+        ]
+      }
+    },
     "/api/v1/publicaciones/opciones": {
       "get": {
         "description": "**Acceso:** público.",
@@ -9708,6 +10179,93 @@
           }
         }
       },
+      "FotoPublicacion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ancho": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1280
+          },
+          "alto": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1280
+          },
+          "grande": {
+            "type": "string",
+            "example": "/api/v1/publicaciones/…/fotos/…/grande.webp",
+            "description": "WebP de hasta 1280 px por lado"
+          },
+          "miniatura": {
+            "type": "string",
+            "example": "/api/v1/publicaciones/…/fotos/…/miniatura.webp",
+            "description": "WebP de hasta 480 px por lado"
+          }
+        },
+        "description": "Foto de una publicación, ya procesada: WebP sin metadatos (sin EXIF ni GPS)"
+      },
+      "FotosPropias": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "posicion": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "creadaEn": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Instante UTC en ISO 8601"
+                },
+                "grande": {
+                  "type": "string"
+                },
+                "miniatura": {
+                  "type": "string"
+                }
+              }
+            },
+            "maxItems": 5
+          },
+          "maximo": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 5
+          },
+          "maximoBytes": {
+            "type": "integer",
+            "minimum": 5242880,
+            "maximum": 5242880
+          }
+        },
+        "description": "Fotos de mi oferta en orden; la primera es la portada"
+      },
       "Recurso": {
         "type": "object",
         "properties": {
@@ -9870,7 +10428,15 @@
           },
           "imagen": {
             "type": "string",
-            "example": "/ilustraciones/drill.svg"
+            "example": "/api/v1/publicaciones/…/fotos/…/miniatura.webp",
+            "description": "Portada: miniatura de la primera foto o, sin fotos, la ilustración de la categoría"
+          },
+          "fotos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FotoPublicacion"
+            },
+            "maxItems": 5
           },
           "ubicacion": {
             "$ref": "#/components/schemas/UbicacionPublica"
@@ -9990,6 +10556,13 @@
           },
           "ubicacion": {
             "$ref": "#/components/schemas/UbicacionPublica"
+          },
+          "fotos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FotoPublicacion"
+            },
+            "maxItems": 5
           },
           "creadoEn": {
             "type": "string",

@@ -34,3 +34,25 @@
 - **Migraciones:** `compartido/001-objetos-por-borrar`, `proveedores/003-almacen-objetos` y `resenas/005-almacen-objetos` aplicadas, revertidas y reaplicadas.
 - **Navegador: 8 suites, 48 de 48, con `QATU_ALMACEN=memoria`.** Las subidas y descargas de documentos (proveedores) y de fotos (reseñas) recorren el almacén externo.
 - **Desarrollo (con copia previa de la base):** con `QATU_ALMACEN=r2`, la simulación encontró 2 documentos de proveedor. `archivos:mover` los movió a R2 (2 movidos, 0 pendientes, sin errores) y `restauracion:verificar` los leyó desde R2, los descifró y confirmó su hash (2 vigentes, 2 verificados, sin problemas).
+
+## Etapa 2: fotos de las ofertas
+
+1. `npm run migrate` (aplica `catalogo/003-fotos`) y reiniciar el backend.
+2. Como proveedor aprobado, en **Mis ofertas → Editar**, sección «Fotos de la oferta», subir una o varias fotos tomadas con el celular.
+3. Comprobar:
+   - la búsqueda muestra la primera como portada y el detalle muestra la galería;
+   - al descargar la foto, no tiene EXIF ni GPS (por ejemplo, con `exiftool`);
+   - con `QATU_ALMACEN=r2`, el bucket muestra `catalogo/fotos/…` y `catalogo/miniaturas/…`, y al quitar la foto desaparecen tras la cola de borrado;
+   - con el proxy de Cloudflare activo, la segunda lectura de una foto responde `cf-cache-status: HIT`.
+4. Desactivar la oferta: la foto deja de verse sin sesión (404) y el dueño la sigue viendo.
+
+### Validación local de la etapa 2 (2026-12-03)
+
+- **Jest sin base de datos:** `test/catalogo/fotos.test.ts`, 3 de 3:
+  - procesamiento: EXIF y GPS eliminados, orientación aplicada, tamaños y formatos;
+  - rechazos: tipo falso, SVG, GIF, truncado, vacío, de más de 5 MiB y animado;
+  - aplicación: portada, visibilidad pública o privada, invalidación de la búsqueda.
+  - Backend completo: 82 pasadas, sin fallos.
+- **Pendiente en el CI (necesita PostgreSQL):**
+  - prueba de integración: subida, cupo, orden, borrado y almacén en memoria;
+  - recorrido de navegador de catálogo.

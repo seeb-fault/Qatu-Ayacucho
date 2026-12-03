@@ -11,6 +11,15 @@ const punto = { lat: { type: 'number' as const, minimum: LIMITES.latMin, maximum
 const precision = opciones('exacta', 'aproximada');
 
 registrarEsquemas({
+  FotoPublicacion: respuesta({
+    id: uuid, ancho: entero(1, 1280), alto: entero(1, 1280),
+    grande: { type: 'string', example: '/api/v1/publicaciones/…/fotos/…/grande.webp', description: 'WebP de hasta 1280 px por lado' },
+    miniatura: { type: 'string', example: '/api/v1/publicaciones/…/fotos/…/miniatura.webp', description: 'WebP de hasta 480 px por lado' },
+  }, { description: 'Foto de una publicación, ya procesada: WebP sin metadatos (sin EXIF ni GPS)' }),
+  FotosPropias: respuesta({
+    items: lista(respuesta({ id: uuid, posicion: entero(0, 4), ancho: entero(1), alto: entero(1), bytes: entero(1), creadaEn: instante, grande: { type: 'string' }, miniatura: { type: 'string' } }), { maxItems: 5 }),
+    maximo: entero(5, 5), maximoBytes: entero(5242880, 5242880),
+  }, { description: 'Fotos de mi oferta en orden; la primera es la portada' }),
   Recurso: respuesta({ id: uuid, identificador: { type: 'string', example: 'Taladro 1' }, activo: booleano }, { description: 'Unidad física de una herramienta o agenda de un servicio' }),
   ProveedorEnCatalogo: respuesta({ id: uuid, nombrePublico: { type: 'string' }, estadoVerificacion: { type: 'string', example: 'aprobada' } }),
   UbicacionPublica: nulable(respuesta({ ...punto, precision }, { description: 'Punto público: exacto o desplazado 50–100 m según elija el proveedor' })),
@@ -19,13 +28,14 @@ registrarEsquemas({
     incluye: lista({ type: 'string' }), condiciones: lista({ type: 'string' }), modalidadPrecio: opciones('fija', 'cotizacion'),
     tarifaCentimos: nulable(entero(1, 99999999, { description: 'null si se cotiza' })), unidad: nulable(opciones('día', 'servicio')), moneda: opciones('PEN'),
     recursos: lista(ref('Recurso'), { description: 'Solo las unidades activas' }), proveedor: ref('ProveedorEnCatalogo'),
-    imagen: { type: 'string', example: '/ilustraciones/drill.svg' }, ubicacion: ref('UbicacionPublica'), creadoEn: instante, actualizadoEn: instante,
+    imagen: { type: 'string', example: '/api/v1/publicaciones/…/fotos/…/miniatura.webp', description: 'Portada: miniatura de la primera foto o, sin fotos, la ilustración de la categoría' },
+    fotos: lista(ref('FotoPublicacion'), { maxItems: 5 }), ubicacion: ref('UbicacionPublica'), creadoEn: instante, actualizadoEn: instante,
   }, { description: 'Vista pública: nunca incluye usuarioId, correo ni documentos' }),
   PublicacionPropia: respuesta({
     id: uuid, proveedorId: uuid, tipo, categoriaId, zonaId, titulo: { type: 'string' }, descripcion: { type: 'string' },
     incluye: lista({ type: 'string' }), condiciones: lista({ type: 'string' }), modalidadPrecio: opciones('fija', 'cotizacion'),
     tarifaCentimos: nulable(entero()), unidad: nulable(opciones('día', 'servicio')), recursos: lista(ref('Recurso'), { description: 'Incluye las inactivas' }),
-    activa: booleano, estadoModeracion: opciones('permitida', 'retirada'), version: entero(1), ubicacion: ref('UbicacionPublica'), creadoEn: instante, actualizadoEn: instante,
+    activa: booleano, estadoModeracion: opciones('permitida', 'retirada'), version: entero(1), ubicacion: ref('UbicacionPublica'), fotos: lista(ref('FotoPublicacion'), { maxItems: 5 }), creadoEn: instante, actualizadoEn: instante,
   }, { description: 'Vista del dueño o del administrador' }),
   PaginaPublicaciones: respuesta({ items: lista(ref('Publicacion')), total: entero(0), page: entero(1), limit: entero(1, 50) }),
   PaginaPublicacionesPropias: respuesta({ items: lista(ref('PublicacionPropia')), total: entero(0), page: entero(1), limit: entero(1, 50) }),
@@ -56,6 +66,11 @@ export const AltaPublicacion = objeto({ ...datosOferta, recursos: lista(recursoN
 export const EdicionPublicacion = objeto({ ...datosOferta, recursos: lista(recursoEditado, { minItems: 1, maxItems: 20, description: 'Conserva todos los id previos; para retirar una unidad, activo: false' }), versionActual });
 export const Ubicacion = objeto({ ...punto, precision: { ...precision, description: 'exacta: un local abierto al público; aproximada: se muestra desplazada 50–100 m' } });
 export const Moderacion = objeto({ estado: opciones('permitida', 'retirada'), motivo, versionActual });
+export const SubidaFotos = {
+  type: 'object' as const, required: ['fotos'],
+  properties: { fotos: { type: 'array' as const, minItems: 1, maxItems: 5, items: { type: 'string' as const, format: 'binary' }, description: 'JPEG, PNG o WebP de hasta 5 MiB, reconocidos por su contenido; hasta 5 por oferta' } },
+};
+export const OrdenFotos = objeto({ ids: lista(uuid, { minItems: 1, maxItems: 5, description: 'Todas las fotos actuales de la oferta, en el nuevo orden; la primera es la portada' }) });
 export const filtrosCatalogo = {
   q: { esquema: texto(0, 200), descripcion: 'Texto a buscar, sin importar tildes' },
   tipo: { esquema: tipo }, categoriaId: { esquema: categoriaId }, zonaId: { esquema: zonaId },
