@@ -24,7 +24,7 @@ registrarEsquemas({
     pagadoEnLineaCentimos: entero(0), efectivoCentimos: entero(0), importeFinalCentimos: nulable(entero(0)), saldoCentimos: entero(), diasExtra: entero(0),
     entregadoEn: nulable(instante), recibidoEn: nulable(instante), devolucionInformadaEn: nulable(instante), devueltoEn: nulable(instante),
     servicioIniciadoEn: nulable(instante), servicioTerminadoEn: nulable(instante), servicioCerradoEn: nulable(instante),
-    ultimoPago: nulable(respuesta({ estado: { type: 'string' }, codigo: nulable({ type: 'string' }), reembolsoPendiente: booleano })),
+    ultimoPago: nulable(respuesta({ operacion: { ...uuid, description: 'Número de operación de Qatu, no la referencia de la pasarela' }, estado: { type: 'string' }, codigo: nulable({ type: 'string' }), reembolsoPendiente: booleano, importeCentimos: entero(1), resueltoEn: nulable({ ...instante, description: 'Cuándo se aprobó o rechazó; null mientras se confirma' }), pagador: nulable(respuesta({ nombre: { type: 'string' }, documento: { type: 'string', example: 'DNI 12345678' } }, { description: 'Solo para el cliente; null para el proveedor' })) })),
   }, { description: 'Solo la ven sus participantes. No expone los identificadores de las cuentas' }),
   PaginaReservas: respuesta({ items: lista(ref('Reserva')), total: entero(0), vista: opciones('cliente', 'proveedor'), page: entero(1) }),
   Disponibilidad: respuesta({ franjas: lista(respuesta({ inicio: instante, fin: instante }), { description: 'Rangos ocupados, sin datos de quién' }), enUso: { ...booleano, description: 'La herramienta está ahora en manos de un cliente' } }),

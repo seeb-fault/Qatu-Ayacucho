@@ -11,6 +11,8 @@ interface Checkout { open(): void; close(): void; culqi?: () => void; token?: { 
 declare global { interface Window { CulqiCheckout?: new (llave: string, config: unknown) => Checkout } }
 export interface ConfiguracionPagos { disponible: boolean; llavePublica: string | null }
 export type MetodoEnLinea = 'tarjeta' | 'yape';
+/** Datos de quien paga; el backend los valida otra vez. */
+export interface Pagador { nombres: string; apellidos: string; documentoTipo: 'DNI' | 'CE'; documentoNumero: string; celular: string }
 
 export function useConfiguracionPagos() {
   const [config, setConfig] = useState<ConfiguracionPagos | null>(null);
@@ -67,20 +69,20 @@ export function usePagoCulqi(reservaId: string, importe: number, llave: string |
   const montado = useRef(true);
   useEffect(() => { montado.current = true; return () => { montado.current = false; }; }, []);
 
-  async function recibir(checkout: Checkout) {
+  async function recibir(checkout: Checkout, pagador: Pagador) {
     if (!checkout.token) { setError('El pago no se completó. Puedes intentarlo de nuevo.'); return; }
     const tokenId = checkout.token.id;
     checkout.close();
     setProcesando(true); setError('');
     try {
-      await apiJson('/reservas/' + reservaId + '/pagos', 'POST', { tokenId }, { 'Idempotency-Key': crypto.randomUUID() });
+      await apiJson('/reservas/' + reservaId + '/pagos', 'POST', { tokenId, pagador }, { 'Idempotency-Key': crypto.randomUUID() });
       await alTerminar();
     } catch (e) {
       if (montado.current) setError(e instanceof Error ? e.message : 'No se pudo confirmar el pago. Revisa tus reservas antes de repetirlo.');
     } finally { if (montado.current) setProcesando(false); }
   }
 
-  async function pagar(metodo: MetodoEnLinea) {
+  async function pagar(metodo: MetodoEnLinea, pagador: Pagador) {
     if (!llave) return;
     setError(''); setProcesando(true);
     try {
@@ -90,7 +92,7 @@ export function usePagoCulqi(reservaId: string, importe: number, llave: string |
         settings: { title: 'Qatu', currency: 'PEN', amount: importe },
         options: { lang: 'auto', installments: false, paymentMethods: { tarjeta: metodo === 'tarjeta', yape: metodo === 'yape', billetera: false, bancaMovil: false, agente: false, cuotealo: false } },
       });
-      checkout.culqi = () => { void recibir(checkout); };
+      checkout.culqi = () => { void recibir(checkout, pagador); };
       checkout.open();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo abrir el pago en línea.');

@@ -21,6 +21,14 @@
 .campo > span:first-child { color: var(--q-text-2); font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
 .valor { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 0 14px; overflow: hidden; border: 1px solid var(--q-border); border-radius: 10px; background: #FAFAFB; font-size: 14px; font-weight: 500; }
 .valor > svg { flex-shrink: 0; color: var(--q-text-2); }
+.entrada { width: 100%; min-width: 0; min-height: 46px; padding: 0 14px; border: 1px solid var(--q-border); border-radius: 10px; background: #fff; color: var(--q-text); font: inherit; font-size: 14px; font-weight: 500; transition: border-color var(--q-fast), box-shadow var(--q-fast); }
+.entrada:focus { border-color: var(--q-primary); outline: none; box-shadow: 0 0 0 4px rgb(200 16 46 / .08); }
+.entrada:user-invalid { border-color: var(--q-danger); }
+.documento { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 8px; }
+.prefijo { position: relative; display: block; }
+.prefijo b { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: var(--q-text-2); font-size: 14px; font-weight: 600; pointer-events: none; }
+.prefijo .entrada { padding-left: 50px; }
+.ancho { grid-column: 1 / -1; }
 .campos:first-of-type .valor > svg { padding: 2px; border-radius: 50%; background: var(--q-success); color: #fff; box-sizing: content-box; }
 .nota { margin-top: 14px; color: var(--q-text-2); font-size: 13px; }
 .nota a { color: var(--q-primary); font-weight: 600; }

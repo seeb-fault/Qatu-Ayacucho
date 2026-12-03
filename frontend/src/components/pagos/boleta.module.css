@@ -1,0 +1,23 @@
+/* Constancia de pago: una tarjeta tipo ticket centrada; al imprimir solo se ve la tarjeta. */
+.contenedor { display: grid; justify-items: center; gap: 20px; width: min(460px, calc(100% - 32px)); margin: 0 auto; padding: 40px 0 72px; }
+.boleta { width: 100%; padding: 32px 28px 24px; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgb(20 20 22 / .04), 0 24px 48px rgb(20 20 22 / .1); }
+.cabecera { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.cabecera h1 { font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+.cabecera p { color: var(--q-text-2); font-size: 13px; }
+.ok { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 6px; border-radius: 50%; background: var(--q-success); color: #fff; }
+.monto { margin: 20px 0; padding-bottom: 20px; border-bottom: 2px dashed var(--q-border); font-size: 36px; font-weight: 800; letter-spacing: -.03em; text-align: center; font-variant-numeric: tabular-nums; }
+.datos { display: grid; gap: 12px; margin: 0; }
+.datos div { display: flex; justify-content: space-between; gap: 16px; }
+.datos dt { flex-shrink: 0; color: var(--q-text-2); font-size: 13px; }
+.datos dd { margin: 0; font-size: 14px; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.totalFila { margin-top: 4px; padding-top: 14px; border-top: 2px dashed var(--q-border); }
+.totalFila dt { color: var(--q-text); font-weight: 700; }
+.totalFila dd { font-size: 16px; font-weight: 800; }
+.aviso { margin-top: 20px; color: var(--q-text-2); font-size: 12px; text-align: center; }
+.acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+@media print {
+  :global(body *) { visibility: hidden; }
+  .boleta, .boleta * { visibility: visible; }
+  .boleta { position: absolute; top: 0; left: 0; box-shadow: none; border: 1px solid #ccc; }
+}

@@ -22,12 +22,12 @@ export class Pagos {
   /** El intento se guarda antes de llamar a la pasarela y sin mantener una transacción durante el cobro. */
   async iniciar(token: string, id: string, clave: unknown, value: unknown): Promise<IntentoPago> {
     const procesador = this.disponible(), actor = await this.identidad.resolver(token);
-    const { tokenId } = entradaPago(value), k = claveIdempotencia(clave);
-    const { intento, repetido, titulo } = await this.repo.prepararPago(uuid(id), actor.id, k, huella(tokenId));
+    const { tokenId, pagador } = entradaPago(value), k = claveIdempotencia(clave);
+    const { intento, repetido, titulo } = await this.repo.prepararPago(uuid(id), actor.id, k, huella(tokenId), pagador);
     if (repetido) return intento;
     let resultado;
     try {
-      resultado = await procesador.cobrar({ intentoId: intento.id, reservaId: intento.reservaId, importeCentimos: intento.importeCentimos, moneda: intento.moneda, tokenId, email: actor.email, descripcion: titulo.slice(0, 80) });
+      resultado = await procesador.cobrar({ intentoId: intento.id, reservaId: intento.reservaId, importeCentimos: intento.importeCentimos, moneda: intento.moneda, tokenId, email: actor.email, descripcion: titulo.slice(0, 80), pagador });
     } catch (error) {
       console.error('Resultado de cobro desconocido:', describirError(error));
       resultado = { estado: 'desconocido' as const };

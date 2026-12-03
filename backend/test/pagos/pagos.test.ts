@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { Pool } from 'pg';
 import { crearApp } from '../../src/app';
 import { Pagos } from '../../src/modules/pagos/aplicacion/pagos';
-import { entradaPago, type CargoExterno, type ProcesadorPagos, type ResultadoPago, type SolicitudCobro } from '../../src/modules/pagos/dominio/pagos';
+import { entradaPagador, entradaPago, type CargoExterno, type ProcesadorPagos, type ResultadoPago, type SolicitudCobro } from '../../src/modules/pagos/dominio/pagos';
 import { crearProcesador, ProcesadorCulqi, ProcesadorDoble } from '../../src/modules/pagos/infraestructura/culqi';
 import { PostgresPagos } from '../../src/modules/pagos/infraestructura/postgres';
 import { EnlacePagos } from '../../src/modules/reservas/aplicacion/enlace-pagos';
@@ -14,7 +14,7 @@ import { ScryptPasswords } from '../../src/modules/usuarios/infraestructura/pass
 import { test } from '@jest/globals';
 import { caso } from '../caso';
 
-const HORA=3600000,COBRO:SolicitudCobro={intentoId:'11111111-1111-4111-8111-111111111111',reservaId:'r',importeCentimos:4250,moneda:'PEN',tokenId:'tkn_test_x',email:'a@example.com',descripcion:'d'};
+const HORA=3600000,COBRO:SolicitudCobro={intentoId:'11111111-1111-4111-8111-111111111111',reservaId:'r',importeCentimos:4250,moneda:'PEN',tokenId:'tkn_test_x',email:'a@example.com',descripcion:'d',pagador:null};
 const CARGO={object:'charge',id:'chr_test_abc',amount:4250,currency:'PEN',state:'Exitosa',response_code:'venta_exitosa',metadata:{intento_id:COBRO.intentoId}};
 const culqi=(status:number,cuerpo:unknown,llamadas:{url:string;init:RequestInit}[]=[])=>new ProcesadorCulqi('sk_test_x',(async(url:string,init:RequestInit)=>{llamadas.push({url,init});return new Response(cuerpo===null?'no es json':JSON.stringify(cuerpo),{status});}) as typeof fetch);
 
@@ -25,6 +25,19 @@ test('Culqi: envía importe de servidor con llave secreta y solo aprueba un carg
   const enviado=JSON.parse(String(llamadas[0].init.body));
   assert.deepEqual([enviado.amount,enviado.currency_code,enviado.source_id,enviado.capture,enviado.metadata.intento_id],[4250,'PEN','tkn_test_x',true,COBRO.intentoId]);
   assert.deepEqual(await culqi(200,CARGO).cobrar(COBRO),{estado:'aprobado',referencia:'chr_test_abc'},'la documentación se contradice sobre 200 y 201');
+  assert.equal(enviado.antifraud_details,undefined,'sin pagador no se inventan datos antifraude');
+  const conPagador:typeof llamadas=[];
+  await culqi(201,CARGO,conPagador).cobrar({...COBRO,pagador:{nombres:'Ana María',apellidos:'Quispe Huamán',documentoTipo:'DNI',documentoNumero:'12345678',celular:'987654321'}});
+  assert.deepEqual(JSON.parse(String(conPagador[0].init.body)).antifraud_details,{first_name:'Ana María',last_name:'Quispe Huamán',phone_number:'987654321',country_code:'PE'});
+});
+
+test('Pagador: nombres, documento y celular peruanos se validan y normalizan',()=>{
+  const ok={nombres:'  Ana   María ',apellidos:"D'Angelo Huamán",documentoTipo:'DNI',documentoNumero:'12345678',celular:'+51 987 654 321'};
+  assert.deepEqual(entradaPagador(ok),{nombres:'Ana María',apellidos:"D'Angelo Huamán",documentoTipo:'DNI',documentoNumero:'12345678',celular:'987654321'});
+  assert.deepEqual(entradaPagador({...ok,documentoTipo:'CE',documentoNumero:'ab1234567'}).documentoNumero,'AB1234567');
+  for (const malo of [{...ok,documentoNumero:'1234567'},{...ok,documentoTipo:'CE',documentoNumero:'12345678'},{...ok,documentoTipo:'PAS'},{...ok,celular:'812345678'},{...ok,nombres:'A'},{...ok,apellidos:'Pérez1'},{...ok,extra:1}])
+    assert.throws(()=>entradaPagador(malo),/./);
+  assert.equal(entradaPago({tokenId:'tkn_test_abc',pagador:ok}).pagador?.celular,'987654321');
 });
 
 test('Culqi: la incertidumbre nunca se trata como pago ni como rechazo',async()=>{
@@ -55,8 +68,8 @@ test('Culqi: rechazos con código limpio, 3DS sin integrar y consultas',async()=
 test('solo sandbox: se rechazan llaves y tokens reales, y el doble no entra en producción',()=>{
   assert.throws(()=>new ProcesadorCulqi('sk_live_x'),/llaves de prueba/);
   assert.throws(()=>entradaPago({tokenId:'tkn_live_abc'}));assert.throws(()=>entradaPago({tokenId:'tkn_test_abc',importeCentimos:1}));
-  assert.deepEqual(entradaPago({tokenId:'tkn_test_abc'}),{tokenId:'tkn_test_abc'});
-  assert.deepEqual(entradaPago({tokenId:'ype_test_abc'}),{tokenId:'ype_test_abc'});assert.throws(()=>entradaPago({tokenId:'ype_live_abc'}));assert.throws(()=>entradaPago({tokenId:'xyz_test_abc'}));
+  assert.deepEqual(entradaPago({tokenId:'tkn_test_abc'}),{tokenId:'tkn_test_abc',pagador:null});
+  assert.deepEqual(entradaPago({tokenId:'ype_test_abc'}),{tokenId:'ype_test_abc',pagador:null});assert.throws(()=>entradaPago({tokenId:'ype_live_abc'}));assert.throws(()=>entradaPago({tokenId:'xyz_test_abc'}));
   const antes={m:process.env.QATU_PAGOS,n:process.env.NODE_ENV,p:process.env.CULQI_PUBLIC_KEY,s:process.env.CULQI_SECRET_KEY};
   const fijar=(k:string,v?:string)=>{if(v===undefined)delete process.env[k];else process.env[k]=v;};
   try {
@@ -118,10 +131,15 @@ test('solo sandbox: se rechazan llaves y tokens reales, y el doble no entra en p
       assert.equal((await pedir(ruta,'POST',{...cuerpo,importeCentimos:1},clienteH,cabecera)).status,400,'el importe no viene del navegador');
       assert.equal((await pedir(ruta,'POST',cuerpo,clienteH,{...cabecera,Origin:'https://otro.example'})).status,403);
       assert.equal((await fila(s.id)).length,0,'los rechazos previos no crean intentos');
-      const r=await pagar(s,'tkn_test_bueno',clienteH,clave);assert.equal(r.status,201);const intento=await r.json();
+      const pagador={nombres:'Ana María',apellidos:'Quispe Huamán',documentoTipo:'DNI',documentoNumero:'12345678',celular:'987654321'};
+      assert.equal((await pedir(ruta,'POST',{tokenId:'tkn_test_bueno',pagador:{...pagador,documentoNumero:'123'}},clienteH,{'Idempotency-Key':randomUUID()})).status,400,'un DNI inválido no crea intento');
+      const r=await pedir(ruta,'POST',{tokenId:'tkn_test_bueno',pagador},clienteH,cabecera);assert.equal(r.status,201);const intento=await r.json();
       assert.equal(intento.estado,'APROBADO');assert.equal(intento.importeCentimos,s.condiciones.importeCentimos);
       let actual=await leer(s.id,clienteH);
       assert.equal(actual.estado,'APARTADO_PAGADO');assert.equal(actual.pagoEstado,'PAGADO_EN_LINEA');assert.equal(actual.pagadoEnLineaCentimos,s.condiciones.importeCentimos);assert.equal(actual.efectivoCentimos,0);assert.equal(actual.venceEn,null);assert.equal(actual.ultimoPago.estado,'APROBADO');
+      assert.equal(actual.ultimoPago.importeCentimos,s.condiciones.importeCentimos);assert.ok(Date.parse(actual.ultimoPago.resueltoEn));assert.equal(actual.ultimoPago.operacion,intento.id);
+      assert.deepEqual(actual.ultimoPago.pagador,{nombre:'Ana María Quispe Huamán',documento:'DNI 12345678'});
+      assert.equal((await leer(s.id,proveedorH)).ultimoPago.pagador,null,'el proveedor no ve el documento de quien pagó');
       assert.equal(JSON.stringify(await fila(s.id)).includes('tkn_test_bueno'),false,'el token no se guarda');
       assert.equal(await eventos(s.id,'PAGO_APROBADO'),1);
       assert.equal((await pagar(actual,'tkn_test_otro')).status,409,'no se paga dos veces');

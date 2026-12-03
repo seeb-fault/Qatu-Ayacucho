@@ -23,7 +23,7 @@ export interface SolicitudReserva {
   venceEn: string | null;
   pagoEstado: 'PENDIENTE' | 'REGISTRADO_PROVEEDOR' | 'CONFIRMADO_PARTICIPANTES' | 'PAGADO_EN_LINEA';
   pagadoEnLineaCentimos: number;
-  ultimoPago: { estado: 'PROCESANDO' | 'APROBADO' | 'RECHAZADO' | 'DESCONOCIDO'; codigo: string | null; reembolsoPendiente: boolean } | null;
+  ultimoPago: { operacion: string; estado: 'PROCESANDO' | 'APROBADO' | 'RECHAZADO' | 'DESCONOCIDO'; codigo: string | null; reembolsoPendiente: boolean; importeCentimos: number; resueltoEn: string | null; pagador: { nombre: string; documento: string } | null } | null;
   efectivoCentimos: number;
   entregadoEn: string | null;
   recibidoEn: string | null;

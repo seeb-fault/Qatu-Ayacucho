@@ -48,6 +48,7 @@ export class ProcesadorCulqi implements ProcesadorPagos {
       r = await this.llamar('/charges', {
         amount: c.importeCentimos, currency_code: c.moneda, email: c.email, source_id: c.tokenId, capture: true,
         description: c.descripcion, metadata: { intento_id: c.intentoId, reserva_id: c.reservaId },
+        ...(c.pagador && { antifraud_details: { first_name: c.pagador.nombres, last_name: c.pagador.apellidos, phone_number: c.pagador.celular, country_code: 'PE' } }),
       });
     } catch { return { estado: 'desconocido' }; }
     if (r.status >= 500) return { estado: 'desconocido' };

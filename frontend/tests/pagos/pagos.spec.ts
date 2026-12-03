@@ -12,6 +12,11 @@ const prepararCheckout=async(contexto:BrowserContext|Page,token:string)=>{
 };
 // Desde la tarjeta de la reserva se abre la página de pago; ahí se acepta y se paga.
 const irAPagar=async(pagina:Page,tarjeta:ReturnType<Page['getByRole']>)=>{await tarjeta.getByRole('link',{name:/^Ir a pagar /}).click();await expect(pagina.getByRole('heading',{level:1,name:'Pagar reserva'})).toBeVisible();await pagina.getByRole('checkbox',{name:/^Acepto pagar /}).check();};
+const llenarPagador=async(pagina:Page)=>{
+  await pagina.getByRole('textbox',{name:'Apellidos',exact:true}).fill('Quispe Huamán');
+  await pagina.getByRole('textbox',{name:'Documento de identidad',exact:true}).fill('12345678');
+  await pagina.getByRole('textbox',{name:'Celular',exact:true}).fill('987654321');
+};
 const entrar=async(request:BrowserContext['request'],email:string,password:string)=>expect((await request.post(origin+'/api/v1/auth/login',{headers:{Origin:origin},data:{email,password}})).status()).toBe(200);
 
 test('herramienta: rechazo sin cobro, pago en línea y entrega confirmada',async({page,browser})=>{
@@ -30,6 +35,10 @@ test('herramienta: rechazo sin cobro, pago en línea y entrega confirmada',async
     await expect(tarjeta.getByLabel('Pago en línea')).toContainText('no se realizan cobros reales');
     await irAPagar(page,tarjeta);
     await expect(page.getByRole('radio',{name:/Tarjeta/})).toBeChecked();
+    await expect(page.getByRole('textbox',{name:'Nombres',exact:true})).not.toHaveValue('');
+    await page.getByRole('button',{name:/^Pagar .* en línea$/}).click();
+    await expect(page.getByText('Revisa los datos de quien paga')).toBeVisible();
+    await llenarPagador(page);
     await page.getByRole('button',{name:/^Pagar .* en línea$/}).click();
     await expect(page.getByRole('complementary',{name:'Tu reserva'})).toContainText('no se hizo ningún cobro');
     await expect(page).toHaveURL(/\/pago$/);
@@ -38,6 +47,9 @@ test('herramienta: rechazo sin cobro, pago en línea y entrega confirmada',async
 
     await page.evaluate(()=>{(window as unknown as {__tokenPrueba:string}).__tokenPrueba='tkn_test_bueno_e2e';});
     await page.getByRole('button',{name:/^Pagar .* en línea$/}).click();
+    const boleta=page.getByRole('article',{name:'¡Pago realizado!'});
+    await expect(boleta).toContainText('42.50');await expect(boleta).toContainText('N.° de operación');await expect(boleta).toContainText('DNI 12345678');
+    await page.getByRole('link',{name:'Ir a mis reservas'}).click();
     await expect(page).toHaveURL(/\/reservas$/);
     await expect(tarjeta).toContainText('Herramienta apartada y pagada');
     await expect(tarjeta).toContainText('Modo de prueba, sin cobro real');
@@ -95,7 +107,10 @@ test('oficio: resultado desconocido sin repetir el pago, y pago final que cierra
     await expect(otra.getByRole('button',{name:/^Pagar .*180\.50 en línea$/})).toBeVisible();
     expect(await otra.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await otra.screenshot({path:'test-results/pago-oficio-360.png',fullPage:true});
+    await llenarPagador(otra);
     await otra.getByRole('button',{name:/^Pagar .* en línea$/}).click();
+    await expect(otra.getByRole('article',{name:'¡Pago realizado!'})).toContainText('180.50');
+    await otra.getByRole('link',{name:'Ir a mis reservas'}).click();
     await expect(otra).toHaveURL(/\/reservas$/);
     await expect(tarjeta).toContainText('Servicio cerrado');
     await expect(tarjeta).toContainText('Pagado en línea');
