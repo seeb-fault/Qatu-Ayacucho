@@ -56,3 +56,13 @@
 - **Pendiente en el CI (necesita PostgreSQL):**
   - prueba de integración: subida, cupo, orden, borrado y almacén en memoria;
   - recorrido de navegador de catálogo.
+
+### Corrección tras la prueba en producción (2026-12-03)
+
+- **Problema:** un JPG de celular no se reconocía. Había dos causas:
+  - muchos celulares (Samsung, Pixel con «foto en movimiento») guardan datos después del final de la imagen, y la validación exigía que el archivo terminara en la marca de cierre de JPEG;
+  - las fotos de más de 5 MB se rechazaban con un mensaje que mezclaba formato y tamaño.
+- **Solución:**
+  - el JPEG se reconoce por su inicio y los datos sobrantes se descartan al recodificar;
+  - el navegador reduce a JPEG de 2560 px las fotos de más de 5 MB antes de subirlas;
+  - los mensajes distinguen formato (con ayuda para HEIC de iPhone) y tamaño.

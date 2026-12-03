@@ -10,6 +10,28 @@ interface Fotos { items: Foto[]; maximo: number; maximoBytes: number }
 
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp'];
 const MIB = 1024 * 1024;
+/** Lado máximo al reducir en el navegador; el servidor guarda hasta 1280 px, así que no se pierde calidad visible. */
+const LADO_REDUCIDO = 2560;
+
+/**
+ * Las fotos de celular suelen pasar de 5 MB. En vez de rechazarlas, el navegador las reduce a JPEG antes de subirlas
+ * (aplica la orientación de la cámara). Devuelve null si el navegador no puede abrir la imagen.
+ */
+async function reducir(archivo: File, maximoBytes: number): Promise<File | null> {
+  try {
+    const imagen = await createImageBitmap(archivo);
+    const escala = Math.min(1, LADO_REDUCIDO / Math.max(imagen.width, imagen.height));
+    const lienzo = document.createElement('canvas');
+    lienzo.width = Math.round(imagen.width * escala); lienzo.height = Math.round(imagen.height * escala);
+    lienzo.getContext('2d')!.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+    imagen.close();
+    for (const calidad of [0.88, 0.75, 0.6]) {
+      const blob = await new Promise<Blob | null>(listo => lienzo.toBlob(listo, 'image/jpeg', calidad));
+      if (blob && blob.size <= maximoBytes) return new File([blob], archivo.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' });
+    }
+    return null;
+  } catch { return null; }
+}
 
 /**
  * Fotos de la oferta (013.2). El proveedor sube hasta 5; la primera es la portada en la búsqueda y en el detalle.
@@ -45,15 +67,23 @@ export default function EditorFotos({ publicacionId, alCambiar }: { publicacionI
     finally { setEstado('listo'); if (entrada.current) entrada.current.value = ''; }
   }
 
-  function subir(lista: FileList | null) {
-    const archivos = Array.from(lista ?? []);
-    if (!archivos.length) return;
+  async function subir(lista: FileList | null) {
+    const elegidos = Array.from(lista ?? []);
+    if (!elegidos.length) return;
+    const archivos = elegidos;
     // Revisión previa para avisar rápido; el servidor vuelve a validar el contenido real.
     if (archivos.length > libres) { setError(libres ? `Puedes agregar ${libres} foto${libres === 1 ? '' : 's'} más (máximo ${maximo}).` : `Ya tienes ${maximo} fotos. Quita una para agregar otra.`); return; }
-    const mala = archivos.find(a => !TIPOS.includes(a.type) || a.size > (fotos?.maximoBytes ?? 5 * MIB));
-    if (mala) { setError(`«${mala.name}» no se puede subir: usa fotos JPG, PNG o WebP de hasta 5 MB.`); return; }
+    const otroFormato = archivos.find(a => !TIPOS.includes(a.type));
+    if (otroFormato) { setError(`«${otroFormato.name}» no es JPG, PNG ni WebP. Si es una foto de iPhone (HEIC), compártela como JPG o elige «Más compatible» en Ajustes › Cámara › Formatos.`); return; }
+    const maximoBytes = fotos?.maximoBytes ?? 5 * MIB, listos: File[] = [];
+    setEstado('subiendo'); setError(''); setMensaje('');
+    for (const a of archivos) {
+      const listo = a.size <= maximoBytes ? a : await reducir(a, maximoBytes);
+      if (!listo) { setEstado('listo'); setError(`«${a.name}» pesa ${(a.size / MIB).toFixed(1)} MB y no pudimos reducirla. Prueba con otra foto o redúcela a menos de 5 MB.`); if (entrada.current) entrada.current.value = ''; return; }
+      listos.push(listo);
+    }
     const form = new FormData();
-    archivos.forEach(a => form.append('fotos', a, a.name));
+    listos.forEach(a => form.append('fotos', a, a.name));
     void cambiar(() => apiFormulario<Fotos>(ruta, form), archivos.length === 1 ? 'Foto agregada.' : `${archivos.length} fotos agregadas.`, 'subiendo');
   }
 
@@ -88,7 +118,7 @@ export default function EditorFotos({ publicacionId, alCambiar }: { publicacionI
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {mensaje && <p role="status" className={styles.exito}>{mensaje}</p>}
     <div>
-      <input ref={entrada} id={`fotos-${publicacionId}`} className={styles.archivo} type="file" accept={TIPOS.join(',')} multiple disabled={ocupado || libres <= 0} onChange={e => subir(e.currentTarget.files)}/>
+      <input ref={entrada} id={`fotos-${publicacionId}`} className={styles.archivo} type="file" accept={TIPOS.join(',')} multiple disabled={ocupado || libres <= 0} onChange={e => void subir(e.currentTarget.files)}/>
       <label htmlFor={`fotos-${publicacionId}`} className={'button primary' + (ocupado || libres <= 0 ? ' ' + styles.deshabilitado : '')}>
         <Icono nombre="plus" size={16}/>{estado === 'subiendo' ? 'Subiendo…' : libres > 0 ? `Agregar fotos (${libres} disponible${libres === 1 ? '' : 's'})` : 'Llegaste al máximo de fotos'}
       </label>
