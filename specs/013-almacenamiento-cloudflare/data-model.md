@@ -23,6 +23,23 @@ Reemplazan a las restricciones anteriores. El `.down` se niega a revertir si que
 | intentos | integer ≥ 0 | intentos fallidos |
 | ultimo_error | text | último error del almacén, sin datos personales |
 
+## `catalogo_fotos` (migración `catalogo/003-fotos`, etapa 2)
+
+| Columna | Tipo | Regla |
+|---|---|---|
+| id | uuid PK | no se reutiliza: el contenido de una foto nunca cambia |
+| publicacion_id | uuid → `catalogo_publicaciones` | |
+| posicion | smallint 0–4, único por oferta (diferible) | 0 es la portada |
+| ancho, alto | integer 1–1600 | de la versión grande |
+| bytes | integer > 0 | de la versión grande |
+| grande, miniatura | bytea nulo | WebP, cuando las fotos están en PostgreSQL |
+| objeto_grande, objeto_miniatura | text nulo | `catalogo/fotos/<id>` y `catalogo/miniaturas/<id>`, cuando están en el almacén |
+| creada_en | timestamptz | |
+
+Restricción `catalogo_fotos_contenido_u_objeto`: los dos tamaños en PostgreSQL o los dos en el almacén, nunca mezclados ni vacíos. Quitar una foto borra la fila y encola sus dos objetos en `objetos_por_borrar`.
+
 ## Objetos en R2
 
 Bucket privado: `proveedores/documentos/<id>` y `resenas/evidencias/<id>`, con los bytes cifrados (AES-256-GCM; dato autenticado: el id). Sin metadatos ni nombres de archivo originales.
+
+Etapa 2, en el mismo bucket: `catalogo/fotos/<id>` y `catalogo/miniaturas/<id>`, WebP sin cifrar (son públicas) y sin metadatos. El bucket sigue sin acceso público: las sirve la API.

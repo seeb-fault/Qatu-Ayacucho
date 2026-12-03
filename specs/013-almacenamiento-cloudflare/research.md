@@ -25,3 +25,14 @@ Los documentos de verificación (003) y las fotos de evidencia (006.2) se guarda
   - acceso anónimo rechazado;
   - el token no lista los buckets de la cuenta ni crea otros (403).
 - Pendiente del equipo: verificación en dos pasos de la cuenta de Cloudflare, alerta de presupuesto y buckets de producción con su propio token.
+
+## Etapa 2: cómo servir las fotos (2026-12-03)
+
+- **Bucket público con dominio propio (descartado por ahora):** obliga a tener el dominio en la misma cuenta de Cloudflare que R2 (hoy son cuentas distintas). Además publica cualquier objeto del bucket, sin que Qatu decida si la oferta sigue visible.
+- **API con caché pública (elegido):**
+  - Las URL terminan en `.webp`, así Cloudflare las guarda sin reglas extra.
+  - Como el id de una foto no se reutiliza, la caché no puede servir una foto vieja con otro contenido.
+  - Costo: la primera lectura pasa por la API.
+  - Límite: una oferta que deja de ser visible puede seguir con sus fotos en la CDN hasta un día.
+- **Procesamiento:** `sharp` (libvips), con binarios precompilados para Windows y Linux x64 (la imagen `node:24-bookworm-slim` no necesita compilar).
+  - Recodificar a WebP elimina los metadatos y neutraliza archivos «políglotas»: el archivo servido lo genera Qatu.

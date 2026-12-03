@@ -63,7 +63,7 @@ export default function ComoFunciona({ muestras }: { muestras: Muestra[] }) {
           <div className="q-demo-search"><Icono nombre="search" size={18}/><span>{primera ? primera.titulo.split(' ')[0] : 'Taladro'}</span><i aria-hidden="true"/><b aria-hidden="true"><Icono nombre="search" size={16}/></b></div>
           <div className="q-demo-tags"><span>Herramientas</span><span>Ayacucho</span></div>
           {muestras.slice(0, 2).map(m => <div className="q-demo-row" key={m.id}>
-            <span className="q-demo-thumb">{m.imagen && <Image src={m.imagen} alt="" width={40} height={40}/>}</span>
+            <span className="q-demo-thumb">{m.imagen && <Image src={m.imagen} alt="" width={40} height={40} unoptimized={m.imagen.startsWith('/api/')}/>}</span>
             <span className="q-demo-title"><strong>{m.titulo}</strong><small>{m.distrito} · Sin reseñas</small></span>
             <span className="q-demo-price">{precio(m)}</span>
           </div>)}

@@ -6,7 +6,8 @@ import type { UbicacionOferta } from '../dominio/ubicacion';
 const campos = `p.id,p.proveedor_id AS "proveedorId",p.tipo,p.categoria_id AS "categoriaId",p.zona_id AS "zonaId",p.titulo,p.descripcion,
  p.incluye,p.condiciones,p.activa,p.estado_moderacion AS "estadoModeracion",p.version,p.creado_en AS "creadoEn",p.actualizado_en AS "actualizadoEn",
  t.modalidad AS "modalidadPrecio",t.monto_centimos AS "tarifaCentimos",t.unidad,
- (SELECT json_build_object('lat',u.lat_publica::float8,'lng',u.lng_publica::float8,'precision',u.precision) FROM catalogo_ubicaciones u WHERE u.publicacion_id=p.id) AS ubicacion`;
+ (SELECT json_build_object('lat',u.lat_publica::float8,'lng',u.lng_publica::float8,'precision',u.precision) FROM catalogo_ubicaciones u WHERE u.publicacion_id=p.id) AS ubicacion,
+ COALESCE((SELECT json_agg(json_build_object('id',f.id,'ancho',f.ancho,'alto',f.alto) ORDER BY f.posicion) FROM catalogo_fotos f WHERE f.publicacion_id=p.id),'[]'::json) AS fotos`;
 const recursos = `COALESCE((SELECT json_agg(json_build_object('id',r.id,'identificador',r.identificador,'activo',r.activo) ORDER BY r.id) FROM catalogo_recursos r WHERE r.publicacion_id=p.id),'[]'::json)`;
 const origen = `FROM catalogo_publicaciones p JOIN catalogo_tarifas t ON t.publicacion_id=p.id`;
 const seleccion = `SELECT ${campos},${recursos} AS recursos ${origen}`;

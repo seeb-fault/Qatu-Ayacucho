@@ -37,7 +37,7 @@ test('oferta persistida: publicar, buscar, editar, conflicto de versión, desact
  await page.goto('/publicar');await page.getByRole('article',{name:titulo,exact:true}).getByRole('button',{name:'Editar '+titulo,exact:true}).click();
  await editor.getByLabel('Título',{exact:true}).fill(titulo+' editado');await editor.getByRole('button',{name:'Guardar cambios de la oferta'}).click();await expect(page.getByRole('status')).toContainText('se guardó');
  const guardada=(await (await page.request.get('/api/v1/publicaciones/mias')).json()).items.find((p:any)=>p.id===propia.id);expect(guardada.recursos.map((r:any)=>r.id).sort()).toEqual(ids);
- const {id,proveedorId,version,estadoModeracion,creadoEn,actualizadoEn,ubicacion:_ubicacion,...datos}=propia;
+ const {id,proveedorId,version,estadoModeracion,creadoEn,actualizadoEn,ubicacion:_ubicacion,fotos:_fotos,...datos}=propia;
  expect((await page.request.patch('/api/v1/publicaciones/'+id,{headers:{Origin:origin},data:{...datos,versionActual:version}})).status()).toBe(409);
  propia=guardada;
  await editor.getByLabel('Oferta activa',{exact:true}).uncheck();await editor.getByRole('button',{name:'Guardar cambios de la oferta'}).click();await expect(page.getByRole('status')).toContainText('se guardó');
@@ -50,5 +50,15 @@ test('oferta persistida: publicar, buscar, editar, conflicto de versión, desact
  await articulo.getByLabel('Motivo de moderación',{exact:true}).fill('Correcciones revisadas y retirada levantada');await articulo.getByRole('button',{name:'Levantar retirada'}).click();await expect(articulo.getByRole('button',{name:'Retirar publicación',exact:true})).toBeVisible();expect((await page.request.get('/api/v1/publicaciones/'+propia.id)).status()).toBe(200);
  await page.goto('/publicar');await page.getByRole('form',{name:'Editor de oferta'}).getByRole('combobox',{name:'Tipo',exact:true}).selectOption('servicio');await editor.getByLabel('Título',{exact:true}).fill('Gasfitería '+sufijo.slice(0,8));await editor.getByLabel('Descripción',{exact:true}).fill('Reparación y mantenimiento de tuberías con evaluación previa del alcance.');await editor.getByRole('button',{name:'Publicar oferta',exact:true}).click();await expect(page.getByRole('status')).toContainText('se guardó');
  const servicio=(await (await page.request.get('/api/v1/publicaciones/mias')).json()).items.find((p:any)=>p.tipo==='servicio');expect(servicio.tarifaCentimos).toBeNull();await page.goto('/publicaciones/'+servicio.id);await expect(page.locator('.detail-price')).toContainText('Precio a cotizar');
+ // 013.2: fotos de la oferta. Se suben desde el editor, la primera es la portada y el detalle las muestra en WebP.
+ const gasfiteria='Gasfitería '+sufijo.slice(0,8);
+ await page.goto('/publicar');await page.getByRole('article',{name:gasfiteria,exact:true}).getByRole('button',{name:'Editar '+gasfiteria,exact:true}).click();
+ const fotos=page.getByRole('region',{name:'Fotos de la oferta'});await expect(fotos).toContainText('Aún no tiene fotos');
+ await fotos.locator('input[type=file]').setInputFiles([{name:'trabajo-1.png',mimeType:'image/png',buffer:png},{name:'trabajo-2.png',mimeType:'image/png',buffer:png}]);
+ await expect(fotos.getByRole('status')).toContainText('2 fotos agregadas');await expect(fotos.getByRole('listitem')).toHaveCount(2);
+ await fotos.getByRole('button',{name:'Quitar la foto 2'}).click();await expect(fotos.getByRole('listitem')).toHaveCount(1);
+ await page.goto('/publicaciones/'+servicio.id);const foto=page.locator('.gallery--fotos .gallery-main img');await expect(foto).toHaveAttribute('src',/\/fotos\/[0-9a-f-]{36}\/grande\.webp$/);
+ const archivo=await page.request.get((await foto.getAttribute('src'))!);expect(archivo.status()).toBe(200);expect(archivo.headers()['content-type']).toBe('image/webp');expect(archivo.headers()['cache-control']).toContain('public');
+ await page.goto('/buscar?q='+encodeURIComponent(gasfiteria));await expect(page.locator('.offer-card img.es-foto')).toHaveAttribute('src',/miniatura\.webp$/);
  }finally{await admin.close();}
 });
