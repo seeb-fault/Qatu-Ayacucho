@@ -3,6 +3,7 @@ import { CacheMemoria } from '../../../shared/infraestructura/cache';
 import type { DatosOferta, FiltrosCatalogo, ProveedorCatalogo, Publicacion } from '../dominio/oferta';
 import type { ProveedoresCatalogo, RepositorioCatalogo } from '../dominio/puertos';
 import type { UbicacionOferta } from '../dominio/ubicacion';
+import type { FotoProcesada, RepositorioFotos } from '../dominio/fotos';
 
 type Pagina = { items: Publicacion[]; total: number };
 
@@ -32,8 +33,24 @@ export class RepositorioCatalogoEnCache implements RepositorioCatalogo {
   guardarUbicacion(publicacionId: string, u: UbicacionOferta) { return this.escribir(() => this.base.guardarUbicacion(publicacionId, u)); }
   quitarUbicacion(publicacionId: string) { return this.escribir(() => this.base.quitarUbicacion(publicacionId)); }
 
+  /** Para escrituras que no pasan por este repositorio pero cambian la búsqueda (las fotos cambian la portada). */
+  invalidar() { this.busquedas.invalidar(); this.alEscribir(); }
+
   private async escribir<T>(operacion: () => Promise<T>): Promise<T> {
-    try { return await operacion(); } finally { this.busquedas.invalidar(); this.alEscribir(); }
+    try { return await operacion(); } finally { this.invalidar(); }
+  }
+}
+
+/** Decorador del repositorio de fotos: cada cambio vacía la búsqueda en caché, porque la portada sale de las fotos. */
+export class FotosConInvalidacion implements RepositorioFotos {
+  constructor(private readonly base: RepositorioFotos, private readonly invalidar: () => void) {}
+  deOferta(publicacionId: string) { return this.base.deOferta(publicacionId); }
+  contenido(publicacionId: string, fotoId: string, variante: 'grande' | 'miniatura') { return this.base.contenido(publicacionId, fotoId, variante); }
+  agregar(publicacionId: string, fotos: FotoProcesada[]) { return this.escribir(() => this.base.agregar(publicacionId, fotos)); }
+  quitar(publicacionId: string, fotoId: string) { return this.escribir(() => this.base.quitar(publicacionId, fotoId)); }
+  ordenar(publicacionId: string, ids: string[]) { return this.escribir(() => this.base.ordenar(publicacionId, ids)); }
+  private async escribir<T>(operacion: () => Promise<T>): Promise<T> {
+    try { return await operacion(); } finally { this.invalidar(); }
   }
 }
 

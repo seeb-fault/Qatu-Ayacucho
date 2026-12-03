@@ -297,6 +297,14 @@ test('007.1 exige el módulo de búsqueda con IA, su adapter, sus pruebas y el b
   writeFileSync(join(root,'.github/entrega.json'),JSON.stringify({ultimaEntrega:'004',incrementos:['005.1','005.2','005.3']}));
   assert.throws(()=>validarEntrega(root),/busqueda\.module/);
 });
+test('013.2 exige el almacén 013.1, la migración de fotos, el procesamiento y sus pruebas',context=>{
+  const root=prepararCotizaciones(context);
+  writeFileSync(join(root,'.github/entrega.json'),JSON.stringify({ultimaEntrega:'004',incrementos:['005.1','005.2','005.3','013.2']}));
+  assert.throws(()=>validarEntrega(root),/013.2 requiere/);
+  writeFileSync(join(root,'.github/entrega.json'),JSON.stringify({ultimaEntrega:'004',incrementos:['005.1','005.2','005.3']}));
+  const migracion=join(root,'backend/migrations/catalogo/003-fotos.sql');mkdirSync(dirname(migracion),{recursive:true});writeFileSync(migracion,'');
+  assert.throws(()=>validarEntrega(root),/003-fotos/);
+});
 test('005.8 no puede declararse sin avisos',context=>{
   const root=prepararCotizaciones(context);writeFileSync(join(root,'.github/entrega.json'),JSON.stringify({ultimaEntrega:'004',incrementos:['005.1','005.2','005.3','005.4','005.5','005.6','005.8']}));assert.throws(()=>validarEntrega(root),/005.8 requiere/);
 });

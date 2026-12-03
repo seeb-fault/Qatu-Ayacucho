@@ -1,0 +1,19 @@
+/* Editor de fotos de la oferta (013.2). */
+.editor { display: grid; gap: 14px; margin-top: 24px; padding: 24px; border: 1px solid var(--q-border); border-radius: var(--q-radius-xl); background: #fff; }
+.editor h2 { font-size: 20px; }
+.ayuda { color: var(--q-text-2); font-size: 14px; line-height: 1.55; }
+.vacio { color: var(--q-text-2); font-size: 14px; padding: 14px; border: 1.5px dashed var(--q-border); border-radius: 12px; text-align: center; }
+.lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.foto { position: relative; display: grid; gap: 8px; }
+.foto img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--q-border); background: var(--q-soft); }
+.portada { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--q-primary); color: #fff; font-size: 11px; font-weight: 700; }
+.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.icono, .quitar { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--q-border); border-radius: 50%; background: #fff; color: var(--q-text); }
+.acciones > button[aria-label*="antes"] svg { transform: rotate(180deg); }
+.quitar { margin-left: auto; color: var(--q-danger); }
+.icono:disabled, .quitar:disabled { opacity: .5; }
+.archivo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.archivo:focus-visible + label { outline: 3px solid var(--orange); outline-offset: 4px; }
+.deshabilitado { opacity: .55; pointer-events: none; }
+.error { padding: 10px 12px; border-radius: 10px; background: #FEF3F2; color: var(--q-danger); font-size: 14px; }
+.exito { padding: 10px 12px; border-radius: 10px; background: #ECFDF3; color: var(--q-success); font-size: 14px; }

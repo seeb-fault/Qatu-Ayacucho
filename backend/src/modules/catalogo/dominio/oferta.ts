@@ -16,7 +16,9 @@ export interface DatosOferta {
 }
 export interface Publicacion extends DatosOferta { id: string; proveedorId: string; version: number; estadoModeracion: 'permitida' | 'retirada'; creadoEn: string; actualizadoEn: string;
   /** Punto público (011): exacto para locales, desplazado 50–100 m si el proveedor lo prefiere. */
-  ubicacion: { lat: number; lng: number; precision: 'exacta' | 'aproximada' } | null }
+  ubicacion: { lat: number; lng: number; precision: 'exacta' | 'aproximada' } | null;
+  /** Fotos en orden (013.2); la primera es la portada. */
+  fotos: { id: string; ancho: number; alto: number }[] }
 export interface FiltrosCatalogo { q: string; tipo: string; categoriaId: string; zonaId: string; precioMaximoCentimos?: number; page: number; limit: number; orden: 'recomendados'|'precio'|'nombre' }
 export interface ProveedorCatalogo { id: string; nombrePublico: string; estadoVerificacion: string }
 export function fallo(mensaje = 'Revisa los datos de la oferta.'): never { throw new ErrorCatalogo('ENTRADA_INVALIDA',400,mensaje); }

@@ -937,3 +937,9 @@ input::placeholder, textarea::placeholder, .search-main input::placeholder { col
   .header-search.is-abierto .header-search-close { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; background: transparent; color: var(--q-text-2); }
   .mobile-actions .mobile-explore { border-radius: 50%; }
 }
+
+/* 013.2: fotos reales del proveedor. Las ilustraciones se ven completas (contain); las fotos llenan el marco. */
+.card-image > img.es-foto { object-fit: cover; }
+.gallery--fotos .gallery-main { background: var(--q-soft, #f0f2e7); }
+.gallery--fotos .gallery-main img { object-fit: contain; }
+.gallery--fotos .gallery-thumbs img { object-fit: cover; transform: none; }

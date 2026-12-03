@@ -1,6 +1,6 @@
 # Tareas — Almacenamiento y borde con Cloudflare
 
-Estado: etapa 1 implementada (2026-11-16); etapas 2 y 3 pendientes.
+Estado: etapa 1 implementada (2026-11-16); etapa 2 implementada (2026-12-03); etapa 3 pendiente.
 
 ## Etapa 1
 
@@ -16,7 +16,13 @@ Estado: etapa 1 implementada (2026-11-16); etapas 2 y 3 pendientes.
 
 ## Etapa 2
 
-- [ ] T010 Fotos de publicaciones en el bucket público con dominio propio y CDN.
+- [x] T010 Migración catalogo/003-fotos con su .down; registrarla en scripts/migraciones.ts.
+- [x] T012 [US4] Procesamiento con sharp: firma y decodificador, límite de píxeles, sin animaciones, orientación, WebP sin metadatos en 1280 y 480 px.
+- [x] T013 [US4] Repositorio de fotos en PostgreSQL o R2 con cupo bajo bloqueo, orden, borrado encolado; portada en la búsqueda y galería en el detalle; la caché de la búsqueda se vacía en cada cambio.
+- [x] T014 [US4] Rutas: listar, subir (guard del dueño antes de recibir bytes), ordenar, quitar y servir con caché pública o privada; Swagger y openapi.json.
+- [x] T015 [US4] Web: editor de fotos en Mis ofertas, portada en las tarjetas y galería en el detalle.
+- [x] T016 Pruebas: backend/test/catalogo/fotos.test.ts (procesamiento, aplicación y PostgreSQL real con almacén en memoria) y recorrido de navegador en frontend/tests/catalogo/publicaciones.spec.ts.
+- [ ] T017 Validar en producción con R2: subir una foto, ver la portada y comprobar `cf-cache-status: HIT` en la segunda lectura con el proxy de Cloudflare activo.
 
 ## Etapa 3
 
