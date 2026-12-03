@@ -13,5 +13,5 @@ Pendiente: host/dominio/presupuesto, repositorio de copias, cifrado, custodia de
 - **Dokploy** como plataforma: Docker Compose desde el repositorio (`infra/compose.production.yml`), Traefik con Let's Encrypt, variables en su UI, monitoreo por servicio y copias programadas de la base del compose hacia un destino S3. Sustituye a `infra/proxy/` del plan inicial.
 - **Dominio `qatu.devpe.tech`** en la cuenta de Cloudflare que gestiona `devpe.tech`, en modo «DNS only»: no se tocan los ajustes del dominio, que comparte conecta360. El proxy de Cloudflare (013, etapa 3) queda opcional.
 - **PostgreSQL oficial sin PostGIS**: ninguna migración lo usa.
-- **Copias a Cloudflare R2** (`qatu-respaldos`), diarias a las 03:00 de Lima, conservando 14. La documentación de Dokploy no menciona R2 de forma explícita; se valida con la primera copia manual.
+- **Copias a Cloudflare R2** (`qatu-respaldos-prod`), diarias a las 03:00 de Lima, conservando 14. La documentación de Dokploy no menciona R2 de forma explícita; se valida con la primera copia manual.
 - **Imágenes** con Node 24: la API compila servidor y scripts operativos (migraciones al arrancar, administrador inicial, restauración); la web usa la salida *standalone* de Next solo dentro de Docker.

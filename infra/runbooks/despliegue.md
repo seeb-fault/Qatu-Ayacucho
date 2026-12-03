@@ -113,11 +113,11 @@ Dokploy → **Settings → Git → GitHub** → crea la GitHub App y dale acceso
 
 Para producción conviene separar los datos de desarrollo:
 
-1. **R2 → Create bucket**: `qatu-privado-prod` y `qatu-respaldos`.
+1. **R2 → Create bucket**: `qatu-privado-prod` y `qatu-respaldos-prod`.
 2. **R2 → Manage API Tokens → Create Account API token** `qatu-produccion`: **Object Read & Write**, solo sobre esos dos buckets. Guarda el Access Key ID, el Secret Access Key y el endpoint.
 3. Dokploy → **Settings → S3 Destinations** (o *Destinations*) → nuevo destino `r2-respaldos`:
    - Access Key / Secret Key: las del token;
-   - Bucket: `qatu-respaldos`;
+   - Bucket: `qatu-respaldos-prod`;
    - Region: `auto`;
    - Endpoint: `https://<id-de-cuenta>.r2.cloudflarestorage.com`.
 
@@ -209,7 +209,7 @@ Dokploy → servicio compose → pestaña **Backups → Create**:
 | Schedule | `0 8 * * *` (todos los días a las 03:00 de Lima, 08:00 UTC) |
 | Keep the latest | `14` |
 
-Pulsa **Run Manual Backup** y comprueba en R2 → `qatu-respaldos` que apareció el archivo. Restaurar exige esa copia **y** la `DOCUMENTOS_KEY`. El simulacro de restauración (AC09) está en la spec 008.
+Pulsa **Run Manual Backup** y comprueba en R2 → `qatu-respaldos-prod` que apareció el archivo. Restaurar exige esa copia **y** la `DOCUMENTOS_KEY`. El simulacro de restauración (AC09) está en la spec 008.
 
 ## 15. Operación diaria
 
