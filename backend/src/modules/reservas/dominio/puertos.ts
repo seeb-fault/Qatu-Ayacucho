@@ -38,7 +38,12 @@ export interface CatalogoReservas {
   ubicacionExacta(id: string): Promise<{ lat: number; lng: number } | null>;
 }
 export interface ProveedoresReservas { titular(id: string): Promise<{ usuarioId: string }> }
-export interface UltimoPago { estado: string; codigo: string | null; reembolsoPendiente: boolean }
+/** Último intento de pago en línea; con lo necesario para un comprobante simple, sin la referencia de la pasarela. */
+export interface UltimoPago {
+  operacion: string; estado: string; codigo: string | null; reembolsoPendiente: boolean; importeCentimos: number; resueltoEn: string | null;
+  /** Solo para el cliente: el proveedor no ve el documento de quien pagó. */
+  pagador: { nombre: string; documento: string } | null;
+}
 /** Lo que Reservas necesita de los pagos. Lo implementa el módulo Pagos; Reservas no lo importa. */
 export interface PagosDeReserva {
   ultimos(reservaIds: string[]): Promise<Map<string, UltimoPago>>;

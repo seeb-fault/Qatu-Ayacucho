@@ -11,7 +11,8 @@ export class Reservas {
 
   private formar(s: Solicitud, actorId: string, ultimoPago: UltimoPago | null) {
     const { clienteId, propietarioId, ...datos } = s;
-    return { ...datos, ultimoPago, participacion: clienteId === actorId ? 'cliente' as const : 'proveedor' as const };
+    const cliente = clienteId === actorId;
+    return { ...datos, ultimoPago: ultimoPago && !cliente ? { ...ultimoPago, pagador: null } : ultimoPago, participacion: cliente ? 'cliente' as const : 'proveedor' as const };
   }
   private async presentar(s: Solicitud, actorId: string) {
     return this.formar(s, actorId, (await this.pagos.ultimos([s.id])).get(s.id) ?? null);

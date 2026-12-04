@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { Transaccion } from '../../../shared/dominio/transaccion';
-import { ErrorPago, type IntentoPago, type RepositorioPagos, type ReservasDePago } from '../dominio/pagos';
+import { ErrorPago, type IntentoPago, type Pagador, type RepositorioPagos, type ReservasDePago } from '../dominio/pagos';
 
 const columnas = `id,reserva_id AS "reservaId",importe_centimos AS "importeCentimos",moneda,estado,codigo,reembolso_pendiente AS "reembolsoPendiente",creado_en AS "creadoEn"`;
 const aPago = (p: any): IntentoPago => ({ ...p, importeCentimos: Number(p.importeCentimos), creadoEn: new Date(p.creadoEn).toISOString() });
@@ -21,7 +21,7 @@ async function conErrores<T>(operacion: () => Promise<T>): Promise<T> {
 export class PostgresPagos implements RepositorioPagos {
   constructor(private readonly pool: Pool, private readonly reservas: ReservasDePago) {}
 
-  prepararPago(id: string, actorId: string, clave: string, huella: string) {
+  prepararPago(id: string, actorId: string, clave: string, huella: string, pagador: Pagador | null) {
     return conErrores(() => this.reservas.conReserva(id, actorId, async reserva => {
       if (reserva.clienteId !== actorId) throw new ErrorPago('SIN_PERMISO',403,'Solo el cliente puede pagar en línea.');
       const previo = await reserva.tx.query(`SELECT ${columnas},huella FROM pagos_intentos WHERE cliente_id=$1 AND clave=$2`, [actorId,clave]);
@@ -31,7 +31,9 @@ export class PostgresPagos implements RepositorioPagos {
         return { intento: aPago(p), repetido: true, titulo: reserva.titulo };
       }
       if (reserva.importePagable === null) throw new ErrorPago('PAGO_NO_DISPONIBLE',409,'Esta reserva no se puede pagar en línea en su estado actual. Actualiza la bandeja.');
-      const r = await reserva.tx.query(`INSERT INTO pagos_intentos(id,reserva_id,cliente_id,clave,huella,importe_centimos) VALUES($1,$2,$3,$4,$5,$6) RETURNING ${columnas}`, [randomUUID(),id,actorId,clave,huella,reserva.importePagable]);
+      const r = await reserva.tx.query(`INSERT INTO pagos_intentos(id,reserva_id,cliente_id,clave,huella,importe_centimos,
+        pagador_nombres,pagador_apellidos,pagador_documento_tipo,pagador_documento_numero,pagador_celular) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING ${columnas}`,
+        [randomUUID(),id,actorId,clave,huella,reserva.importePagable,pagador?.nombres ?? null,pagador?.apellidos ?? null,pagador?.documentoTipo ?? null,pagador?.documentoNumero ?? null,pagador?.celular ?? null]);
       return { intento: aPago(r.rows[0]), repetido: false, titulo: reserva.titulo };
     }));
   }
@@ -94,9 +96,14 @@ export class PostgresPagos implements RepositorioPagos {
   // --- Lo que Reservas necesita de Pagos, a través de su puerto PagosDeReserva.
 
   async ultimos(reservaIds: string[]) {
-    const r = await this.pool.query(`SELECT DISTINCT ON (reserva_id) reserva_id,estado,codigo,reembolso_pendiente FROM pagos_intentos
+    const r = await this.pool.query(`SELECT DISTINCT ON (reserva_id) id,reserva_id,estado,codigo,reembolso_pendiente,importe_centimos,resuelto_en,
+      pagador_nombres,pagador_apellidos,pagador_documento_tipo,pagador_documento_numero FROM pagos_intentos
       WHERE reserva_id=ANY($1::uuid[]) ORDER BY reserva_id,creado_en DESC,id DESC`, [reservaIds]);
-    return new Map(r.rows.map(p => [p.reserva_id as string, { estado: p.estado as string, codigo: p.codigo as string | null, reembolsoPendiente: p.reembolso_pendiente as boolean }]));
+    return new Map(r.rows.map(p => [p.reserva_id as string, {
+      operacion: p.id as string, estado: p.estado as string, codigo: p.codigo as string | null, reembolsoPendiente: p.reembolso_pendiente as boolean,
+      importeCentimos: Number(p.importe_centimos), resueltoEn: p.resuelto_en ? new Date(p.resuelto_en).toISOString() : null,
+      pagador: p.pagador_nombres ? { nombre: `${p.pagador_nombres} ${p.pagador_apellidos}`, documento: `${p.pagador_documento_tipo} ${p.pagador_documento_numero}` } : null,
+    }]));
   }
 
   async marcarReembolso(tx: Transaccion, reservaId: string) {
