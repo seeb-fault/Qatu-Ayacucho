@@ -8,7 +8,7 @@
 Medir cómo responde PostgreSQL a las consultas reales de la API con un volumen representativo, corregir lo que el análisis muestre y reducir las idas a la base en las lecturas públicas más frecuentes (búsqueda y detalle del catálogo), sin servir datos privados ni desactualizados más allá de un límite conocido.
 
 - **Etapa 1 (015.1):** analizador de planes (`npm run base:analizar`); optimización de «Mis reservas»; caché en memoria con TTL y LRU para la búsqueda pública y la lista de proveedores habilitados, invalidada por las escrituras del catálogo; cabeceras `Cache-Control` en lecturas públicas; errores siempre con `no-store`; medición con k6 sin caché y con caché.
-- **Fuera de alcance:** caché compartida entre réplicas (Redis), caché de datos privados, CDN (spec 013, etapa 3).
+- **Fuera de alcance:** caché de datos privados, CDN (spec 013, etapa 3). La caché compartida entre réplicas (Redis) se agregó después como opción; ver research.md.
 
 ## User Scenarios & Testing
 

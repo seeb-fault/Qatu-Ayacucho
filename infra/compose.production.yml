@@ -1,7 +1,7 @@
 # Qatu en producción con Dokploy (008). En Dokploy: proyecto → Docker Compose → este archivo (infra/compose.production.yml).
 # - Las variables se cargan en la pestaña Environment de Dokploy (ver infra/runbooks/despliegue.md); nunca en Git.
-# - Solo «web» se publica: en Domains se le asigna el dominio con HTTPS hacia el puerto 3000. La API y la base no tienen
-#   puertos publicados y viven en la red interna.
+# - Solo «web» se publica: en Domains se le asigna el dominio con HTTPS hacia el puerto 3000. La API, la base y Redis no
+#   tienen puertos publicados y viven en la red interna.
 name: qatu
 services:
   db:
@@ -21,6 +21,19 @@ services:
       retries: 10
     networks: [interna]
 
+  redis:
+    # Caché compartida de la búsqueda pública (015). Solo caché: sin disco (si se reinicia, se vuelve a llenar desde
+    # PostgreSQL), memoria acotada y expulsión LRU. Sin puerto publicado: solo la API llega por la red interna.
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "${QATU_REDIS_MEMORIA:-64mb}", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [interna]
+
   api:
     build:
       context: ../backend
@@ -28,6 +41,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      # Basta con que arranque: si Redis cae, la API sigue y lee de PostgreSQL.
+      redis:
+        condition: service_started
     environment:
       NODE_ENV: production
       PORT: "3001"
@@ -56,6 +72,8 @@ services:
       QATU_DOCS: ${QATU_DOCS:-0}
       # Caché de la búsqueda pública (015): segundos, 0–300. Con varias réplicas, cada una ve los cambios de otra a más tardar en ese tiempo.
       QATU_CACHE_SEGUNDOS: ${QATU_CACHE_SEGUNDOS:-30}
+      # Redis comparte esa caché entre réplicas y la invalida en todas a la vez. Vacía = caché en memoria del proceso.
+      QATU_REDIS_URL: ${QATU_REDIS_URL-redis://redis:6379}
       # Búsqueda inteligente (007): sin llave, la búsqueda funciona en modo convencional.
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       QATU_IA_MODELO: ${QATU_IA_MODELO:-}

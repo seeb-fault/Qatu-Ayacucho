@@ -16,7 +16,8 @@ tests {
     const b = res.getBody();
     expect(b.estado).to.equal("ok");
     expect(b.base).to.equal("ok");
-    expect(Object.keys(b).sort()).to.eql(["almacen", "base", "baseMs", "estado", "version"]);
+    expect(Object.keys(b).sort()).to.eql(["almacen", "base", "baseMs", "cache", "estado", "version"]);
+    expect(["memoria", "redis", "redis_no_disponible"]).to.include(b.cache);
   });
   test("no se guarda en caché", function () {
     expect(res.getHeader("cache-control")).to.equal("no-store");

@@ -168,7 +168,8 @@ QATU_IA_MODELO=
 - Los secretos son hexadecimales a propósito: así no rompen la URL de la base.
 - Culqi: solo llaves `pk_test_` / `sk_test_`; vacías desactivan el pago en línea.
 - Búsqueda inteligente: crea una llave en openrouter.ai con un **límite de crédito** (por ejemplo US$ 2) y pégala en `OPENROUTER_API_KEY`. Sin llave, la búsqueda funciona en modo convencional. Qatu además limita 30 búsquedas con IA por IP y 600 en total cada 15 minutos.
-- La búsqueda pública se guarda 30 s en memoria (`QATU_CACHE_SEGUNDOS`, 0 la apaga): un cambio de estado de un proveedor tarda hasta ese tiempo en verse en el catálogo.
+- La búsqueda pública se guarda 30 s (`QATU_CACHE_SEGUNDOS`, 0 la apaga) en el servicio `redis` del compose: un cambio de estado de un proveedor tarda hasta ese tiempo en verse en el catálogo, y lo que cambia en el propio catálogo se ve al instante en todas las réplicas.
+- Redis no necesita variables: el compose lo levanta sin puerto publicado ni disco, con 64 MB (`QATU_REDIS_MEMORIA`) y expulsión LRU, y la API lo usa por `QATU_REDIS_URL=redis://redis:6379`. Si Redis cae, la API sigue leyendo de PostgreSQL. Para volver a la caché en memoria del proceso, define `QATU_REDIS_URL` vacía.
 - Swagger (`/api/v1/docs`) está apagado en producción. Para mostrarlo en una revisión, agrega `QATU_DOCS=1` y vuelve a desplegar; quítalo al terminar.
 
 ### Dominio (pestaña Domains)
@@ -225,4 +226,5 @@ Pulsa **Run Manual Backup** y comprueba en R2 → `qatu-respaldos-prod` que apar
 | `502 Bad Gateway` | La API aún no está sana: revisa los logs de `api` y `/api/v1/salud` |
 | Ingresar o enviar formularios da «Solicitud no permitida» | `APP_ORIGIN` no coincide exactamente con `https://qatu.devpe.tech` |
 | El certificado no se emite | El registro DNS no apunta a `IP_QATU` o el proxy de Cloudflare está en naranja |
+| `/api/v1/salud` dice `"cache":"redis_no_disponible"` | El servicio `redis` está detenido o reiniciándose: revisa sus logs. La búsqueda sigue funcionando desde PostgreSQL |
 | `/api/v1/salud` dice `"almacen":"postgres"` | Falta `QATU_ALMACEN=r2` o una variable `QATU_R2_*` |
