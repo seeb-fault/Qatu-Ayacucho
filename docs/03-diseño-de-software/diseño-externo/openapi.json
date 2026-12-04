@@ -69,6 +69,14 @@
                         "memoria"
                       ]
                     },
+                    "cache": {
+                      "type": "string",
+                      "enum": [
+                        "memoria",
+                        "redis",
+                        "redis_no_disponible"
+                      ]
+                    },
                     "version": {
                       "type": "string",
                       "nullable": true

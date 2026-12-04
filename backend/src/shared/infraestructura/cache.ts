@@ -7,7 +7,14 @@
  * - `invalidar()` vacía todo: lo llaman las escrituras del mismo módulo. Con varias réplicas de la API, las otras
  *   ven el cambio al vencer su TTL; por eso el TTL es corto.
  */
-export class CacheMemoria<V> {
+/** Caché de lecturas: en memoria del proceso (CacheMemoria) o compartida en Redis (CacheRedis). */
+export interface Cache<V> {
+  readonly activa: boolean;
+  obtener(clave: string, cargar: () => Promise<V>): Promise<V>;
+  invalidar(): void | Promise<void>;
+}
+
+export class CacheMemoria<V> implements Cache<V> {
   private readonly entradas = new Map<string, { valor: Promise<V>; vence: number }>();
   private aciertos = 0;
   private fallos = 0;

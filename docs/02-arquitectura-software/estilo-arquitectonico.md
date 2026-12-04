@@ -28,7 +28,7 @@ La figura representa la arquitectura objetivo, no siete módulos ya construidos.
 | Pasarela de pagos | Cobro y consulta; solo el módulo Pagos habla con ella | Adaptador Culqi implementado; probado solo con simulador |
 | IA, mapas y mensajería | Capacidades externas mediante adaptadores | Integraciones pendientes |
 
-Redis no está implementado ni es un requisito para arrancar esta solución. Localmente solo la base de datos corre en Docker; web y API se ejecutan con npm. El VPS, HTTPS y el despliegue completo mediante Compose siguen siendo diseño de producción, no infraestructura ya publicada.
+Redis es opcional: guarda la caché de la búsqueda pública cuando se configura `QATU_REDIS_URL` (producción lo trae en el compose); sin él, la caché vive en memoria del proceso y la solución arranca igual. Localmente solo la base de datos corre en Docker; web y API se ejecutan con npm. El VPS, HTTPS y el despliegue completo mediante Compose siguen siendo diseño de producción, no infraestructura ya publicada.
 
 ## Recorrido para explicar el diagrama
 

@@ -14,7 +14,8 @@ import { test } from '@jest/globals';
     const cuerpo = await lista.json();
     assert.equal(cuerpo.estado, 'ok'); assert.equal(cuerpo.base, 'ok'); assert.equal(cuerpo.almacen, 'postgres');
     assert.ok(Number.isInteger(cuerpo.baseMs) && cuerpo.baseMs >= 0);
-    assert.deepEqual(Object.keys(cuerpo).sort(), ['almacen', 'base', 'baseMs', 'estado', 'version']);
+    assert.equal(cuerpo.cache, 'memoria', 'sin QATU_REDIS_URL la caché vive en el proceso');
+    assert.deepEqual(Object.keys(cuerpo).sort(), ['almacen', 'base', 'baseMs', 'cache', 'estado', 'version']);
     assert.equal(lista.headers.get('cache-control'), 'no-store');
   } finally { await app.close(); }
 });
