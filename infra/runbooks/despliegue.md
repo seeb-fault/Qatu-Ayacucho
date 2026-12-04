@@ -169,7 +169,7 @@ QATU_IA_MODELO=
 - Culqi: solo llaves `pk_test_` / `sk_test_`; vacías desactivan el pago en línea.
 - Búsqueda inteligente: crea una llave en openrouter.ai con un **límite de crédito** (por ejemplo US$ 2) y pégala en `OPENROUTER_API_KEY`. Sin llave, la búsqueda funciona en modo convencional. Qatu además limita 30 búsquedas con IA por IP y 600 en total cada 15 minutos.
 - La búsqueda pública se guarda 30 s (`QATU_CACHE_SEGUNDOS`, 0 la apaga) en el servicio `redis` del compose: un cambio de estado de un proveedor tarda hasta ese tiempo en verse en el catálogo, y lo que cambia en el propio catálogo se ve al instante en todas las réplicas.
-- Redis no necesita variables: el compose lo levanta sin puerto publicado ni disco, con 64 MB (`QATU_REDIS_MEMORIA`) y expulsión LRU, y la API lo usa por `QATU_REDIS_URL=redis://redis:6379`. Si Redis cae, la API sigue leyendo de PostgreSQL. Para volver a la caché en memoria del proceso, define `QATU_REDIS_URL` vacía.
+- Redis no necesita variables: el compose lo levanta sin puerto publicado ni disco, con 64 MB (`QATU_REDIS_MEMORIA`) y expulsión LRU, y la API lo usa por `QATU_REDIS_URL=redis://redis:6379`. Si Redis cae, la API sigue leyendo de PostgreSQL. Comprueba en `/api/v1/salud` que diga `"cache":"redis"`; `"memoria"` significa que la API no recibió `QATU_REDIS_URL`.
 - Swagger (`/api/v1/docs`) está apagado en producción. Para mostrarlo en una revisión, agrega `QATU_DOCS=1` y vuelve a desplegar; quítalo al terminar.
 
 ### Dominio (pestaña Domains)
