@@ -89,7 +89,8 @@ describe('adapter de OpenRouter', () => {
     assert.equal((llamadas[0].init.headers as Record<string, string>).Authorization, 'Bearer clave-de-prueba');
     const cuerpo = JSON.parse(String(llamadas[0].init.body));
     assert.equal(cuerpo.model, MODELO_POR_DEFECTO);
-    assert.equal(cuerpo.temperature, 0);
+    assert.deepEqual(cuerpo.reasoning, { effort: 'minimal' });
+    assert.equal('temperature' in cuerpo, false);
     assert.equal(cuerpo.response_format.json_schema.strict, true);
     assert.deepEqual(cuerpo.response_format.json_schema.schema.properties.categoriaId.anyOf[0].enum, ['perforacion', 'gasfiteria']);
     assert.deepEqual(JSON.parse(cuerpo.messages[1].content), { consulta: 'taladro barato', hoy: '2026-11-25', categorias: opciones.categorias, distritos: opciones.zonas });

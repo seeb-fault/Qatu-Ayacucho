@@ -57,8 +57,10 @@ export class InterpreteOpenRouter implements InterpreteIntencion {
         headers: { Authorization: `Bearer ${this.llave}`, 'Content-Type': 'application/json', 'X-Title': 'Qatu' },
         body: JSON.stringify({
           model: this.modelo,
-          temperature: 0,
-          max_tokens: 300,
+          // Razonamiento mínimo para responder en menos de 3 s. Sus tokens cuentan en max_tokens: con 300 el JSON no llegaba a salir.
+          // Sin temperature: los modelos que no la aceptan quedarían excluidos por require_parameters.
+          reasoning: { effort: 'minimal' },
+          max_tokens: 1000,
           messages: [
             { role: 'system', content: SISTEMA },
             { role: 'user', content: JSON.stringify({ consulta: texto, hoy: contexto.fechaReferencia, categorias: contexto.opciones.categorias, distritos: contexto.opciones.zonas }) },
